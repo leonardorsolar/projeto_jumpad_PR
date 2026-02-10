@@ -67,4 +67,66 @@ export class UserController {
     }
   }
 
+  /**
+   * createUser: Cria um novo usuário
+   * Valida: name e email são obrigatórios
+   * Lança: ValidationError se dados inválidos
+   */
+  async createUser(req, res, next) {
+    try {
+      const { name, email } = req.body;
+
+      // Validação dos dados
+      if (!name || typeof name !== 'string' || name.trim() === '') {
+        throw new ValidationError(
+          'Nome é obrigatório e deve ser uma string não vazia',
+          { received: name }
+        );
+      }
+
+      if (!email || typeof email !== 'string' || email.trim() === '') {
+        throw new ValidationError(
+          'Email é obrigatório e deve ser uma string não vazia',
+          { received: email }
+        );
+      }
+
+      // Validação de email com regex simples
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        throw new ValidationError(
+          'Email inválido',
+          { received: email }
+        );
+      }
+
+      // Verifica se email já existe
+      const existingUser = users.find(u => u.email === email);
+      if (existingUser) {
+        throw new ValidationError(
+          'Email já cadastrado',
+          { received: email }
+        );
+      }
+
+      // Cria novo usuário
+      const newUser = {
+        id: users.length > 0 ? Math.max(...users.map(u => u.id)) + 1 : 1,
+        name: name.trim(),
+        email: email.trim()
+      };
+
+      users.push(newUser);
+
+      res.status(201).json({
+        success: true,
+        data: newUser,
+        message: 'Usuário criado com sucesso',
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
 }
